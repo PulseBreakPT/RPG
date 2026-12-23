@@ -1,0 +1,11 @@
+{
+  "name": "cais-zero",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RPG de texto num porto cyberpunk, com o design do Cais",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 5173",
+    "test": "node --test tests/*.test.js"
+  }
+}
