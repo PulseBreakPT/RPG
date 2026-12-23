@@ -1,16 +1,16 @@
 // O mundo: locais, zonas, adversários e missões. Só dados, sem regras.
 export const PLACES = {
-  armeiro: { name: "Armeiro", icon: "Crosshair", scene: "produtos", npc: "Rute", line: "Se partires, pagas. Se vencer o turno, voltas cá.", hint: "Comprar e vender" },
-  clinica: { name: "Clínica", icon: "Heart", scene: "servicos", npc: "Dr. Maré", line: "Senta-te. Isto dói menos do que parece.", hint: "Curar e comprar estimulantes" },
-  impressora: { name: "Impressora", icon: "Printer", scene: "stock", npc: "Isa", line: "Traz-me sucata e eu devolvo-te metal a sério.", hint: "Fabricar e calibrar" },
-  terminal: { name: "Terminal", icon: "Terminal", scene: "definicoes", npc: "NODO-4", line: "Quatro dígitos entre ti e os créditos. Pensa antes de escrever.", hint: "Decifrar códigos" },
-  bot: { name: "Bot de carga", icon: "Package", scene: "entregas", npc: "BOT-12", line: "Continuo a carregar enquanto não estás. Não me esqueças.", hint: "Rende com o jogo fechado" },
+  armeiro: { name: "Armeiro", icon: "Crosshair", npc: "Rute", line: "Se partires, pagas. Se vencer o turno, voltas cá.", hint: "Comprar e vender" },
+  clinica: { name: "Clínica", icon: "Heart", npc: "Dr. Maré", line: "Senta-te. Isto dói menos do que parece.", hint: "Curar e comprar estimulantes" },
+  impressora: { name: "Impressora", icon: "Printer", npc: "Isa", line: "Traz-me sucata e eu devolvo-te metal a sério.", hint: "Fabricar e calibrar" },
+  terminal: { name: "Terminal", icon: "Terminal", npc: "NODO-4", line: "Quatro dígitos entre ti e os créditos. Pensa antes de escrever.", hint: "Decifrar códigos" },
+  bot: { name: "Bot de carga", icon: "Package", npc: "BOT-12", line: "Continuo a carregar enquanto não estás. Não me esqueças.", hint: "Rende com o jogo fechado" },
 };
 
 export const ZONES = {
-  armazem: { name: "Armazém 7", lvl: 1, size: 13, foes: 5, crates: 4, scene: "encomendas", text: "Contentores abandonados e vigias que ninguém desligou.", kinds: ["drone", "vigia"], guard: "vigia" },
-  tuneis: { name: "Túneis de Dados", lvl: 3, size: 15, foes: 6, crates: 5, scene: "fornecedores", text: "Cabos, água e sombras que aprendem contigo.", kinds: ["drone", "sombra", "vigia"], guard: "sombra" },
-  torre: { name: "Torre do Guindaste", lvl: 5, size: 15, foes: 7, crates: 5, scene: "compras", text: "O Contramestre controla o porto daqui de cima.", kinds: ["sombra", "estivador", "vigia"], guard: "contramestre" },
+  armazem: { name: "Armazém 7", lvl: 1, size: 13, foes: 5, crates: 4, text: "Contentores abandonados e vigias que ninguém desligou.", kinds: ["drone", "vigia"], guard: "vigia" },
+  tuneis: { name: "Túneis de Dados", lvl: 3, size: 15, foes: 6, crates: 5, text: "Cabos, água e sombras que aprendem contigo.", kinds: ["drone", "sombra", "vigia"], guard: "sombra" },
+  torre: { name: "Torre do Guindaste", lvl: 5, size: 15, foes: 7, crates: 5, text: "O Contramestre controla o porto daqui de cima.", kinds: ["sombra", "estivador", "vigia"], guard: "contramestre" },
 };
 
 // k multiplica vida e ataque; armor é por nível; kit é o ciclo de intenções.
@@ -38,7 +38,7 @@ export const ATTRS = {
   pontaria: { name: "Pontaria", text: "+1 de dano e +2 de especial" },
   blindagem: { name: "Blindagem", text: "+2 de proteção" },
   vigor: { name: "Vigor", text: "+8 de vida máxima" },
-  qi: { name: "QI", text: "+1 tentativa no Terminal e +10% de experiência" },
+  qi: { name: "QI", text: "+1 tentativa no Terminal, que passa a riscar dígitos impossíveis, e +10% de experiência" },
 };
 
 export const QUESTS = [

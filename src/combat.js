@@ -82,6 +82,7 @@ export function endTurn(state) {
   e.shield = 0;
   if (f.raw) {
     p.hp = Math.max(0, p.hp - f.loss);
+    p.lost = (p.lost || 0) + f.loss;
     const verb = { attack: "ataca", heavy: "descarrega o golpe", drain: "drena-te a energia" }[did];
     log.push({ who: "e", text: `${e.name} ${verb}: perdes ${f.loss} de vida${f.blocked ? ` (${f.blocked} absorvidos)` : ""}.` });
   }
@@ -128,4 +129,14 @@ export function advise(c, depth = 8, width = 24) {
   }
   const best = [...done, ...beam].sort((a, b) => score(b.c) - score(a.c))[0];
   return { ...best.first, wins: best.c.over === "win", turns: best.c.turn - c.turn + 1, hp: best.c.p.hp };
+}
+
+// Joga um combate inteiro da melhor forma que sabe. Serve para avaliar se uma zona está ao alcance.
+export function simulate(player, foe) {
+  let c = startCombat(player, foe);
+  while (!c.over && c.turn < 40) {
+    for (const id of advise(c, 5, 5).path) c = act(c, id).c;
+    c = endTurn(c).c;
+  }
+  return { win: c.over === "win", hp: c.p.hp, turns: c.turn };
 }

@@ -2,7 +2,7 @@
 import { rng } from "./rng.js";
 import { SLOTS, RARITY, ZONES, QUESTS, FOES } from "./data.js";
 import { generate, step } from "./dungeon.js";
-import { makeFoe, startCombat } from "./combat.js";
+import { makeFoe, startCombat, simulate } from "./combat.js";
 import { newPuzzle, guess } from "./puzzle.js";
 
 export const STIM_PRICE = 25;
@@ -86,6 +86,8 @@ export function sell(g, ids) {
   g.cr += n;
   say(g, "p", sold.length === 1 ? `Vendes ${sold[0].name} por ${n} créditos.` : `Vendes ${sold.length} peças por ${n} créditos.`);
 }
+export const upgrades = g => Object.keys(SLOTS).map(s => bestFor(g, s)).filter(i => i && power(i) > power(g.gear[i.slot]));
+export const equipBest = g => upgrades(g).forEach(i => equip(g, i.id));
 // Peças que não melhoram nada em relação ao que está equipado.
 export const surplus = g => g.bag.filter(i => power(i) <= power(g.gear[i.slot]));
 export function buy(g, id) {
@@ -173,6 +175,7 @@ export function move(g, dir) {
   if (!g.run || g.fight) return "none";
   const r = step(g.run, dir);
   g.run = r.d;
+  if (g.hp < totals(g).hp * .35 && ["move", "crate", "locked"].includes(r.ev)) bleed(g, 1);
   if (r.ev === "crate" || r.first === "crate") openCrate(g);
   if (r.ev === "locked") say(g, "s", "A saída está trancada. Falta o cartão do guardião.");
   if (r.ev === "exit") finish(g, true);
@@ -183,6 +186,11 @@ export function move(g, dir) {
     say(g, "e", r.ambush ? `${f.name} apanha-te.` : `Enfrentas ${f.name}, nível ${f.lvl}.`);
   }
   return r.ev;
+}
+// O teu sangue fica no chão: onde te feriram e, com pouca vida, por onde passas.
+function bleed(g, n) {
+  const k = g.run.x + "," + g.run.y, b = g.run.blood || {};
+  g.run = { ...g.run, blood: { ...b, [k]: Math.min(4, (b[k] || 0) + n) } };
 }
 function openCrate(g) {
   const r = rng(roll(g)), z = ZONES[g.run.zone], l = g.run.loot, got = [];
@@ -201,6 +209,7 @@ export function settle(g) {
   g.stims = c.p.stims; g.fight = null;
   if (c.over === "loss") { finish(g, false); return { win: false }; }
   g.hp = c.p.hp;
+  if (c.p.lost) bleed(g, Math.min(4, 1 + Math.floor(c.p.lost / totals(g).hp * 8)));
   const f = g.run.foes.find(x => x.id === foe), r = rng(roll(g)), l = g.run.loot, out = { win: true, items: [] };
   g.run = { ...g.run, foes: g.run.foes.filter(x => x.id !== foe) };
   out.cr = 5 + 4 * f.lvl; l.cr += out.cr;
@@ -240,4 +249,32 @@ export function spend(g, k) {
   g.points--; g.attrs[k]++;
   if (k === "vigor") g.hp += 8;
   if (k === "qi" && !g.terminal.done) g.terminal.tries++;
+}
+
+// ——— Leitura da situação ———
+const memo = new Map();
+export function readiness(g, zone) {
+  const t = totals(g), z = ZONES[zone], player = { hp: g.hp, max: t.hp, atk: t.atk, spc: t.spc, def: t.def, stims: g.stims }, k = zone + JSON.stringify(player);
+  if (!memo.has(k)) {
+    if (memo.size > 60) memo.clear();
+    const r = simulate(player, makeFoe(z.guard, z.lvl + 1));
+    memo.set(k, { ...r, level: !r.win ? "above" : r.hp >= t.hp * .5 ? "fit" : "risky" });
+  }
+  return memo.get(k);
+}
+export const wounded = g => 1 - (g.fight ? g.fight.c.p.hp : g.hp) / totals(g).hp;
+
+// A jogada mais útil neste momento, com o motivo. A ordem é a prioridade.
+export function nextMove(g, now = Date.now()) {
+  const t = totals(g), q = questState(g), ups = upgrades(g), heal = healOffer(g), bot = botEarned(g, now);
+  const open = Object.keys(ZONES).filter(z => g.lvl >= ZONES[z].lvl), best = [...open].reverse().find(z => readiness(g, z).level === "fit") || open[0];
+  if (q?.ready) return { act: "claim", label: `Receber ${q.cr} créditos`, title: `Missão cumprida: ${q.name}`, why: "A recompensa está à tua espera." };
+  if (ups.length) return { act: "equip-best", label: "Equipar o melhor", title: ups.length === 1 ? `Tens melhor na mochila: ${ups[0].name}` : `Tens ${ups.length} peças melhores na mochila`, why: "Sem custo, e conta já no próximo combate." };
+  if (g.points) return { act: "go", arg: "perfil", label: "Atribuir pontos", title: g.points === 1 ? "Tens 1 ponto por atribuir" : `Tens ${g.points} pontos por atribuir`, why: "Só contam depois de escolheres o atributo." };
+  if (heal && g.hp < t.hp * .6) return { act: "go", arg: "clinica", label: "Ir à Clínica", title: `Estás com ${g.hp} de ${t.hp} de vida`, why: heal.cost ? `Curar tudo custa ${heal.cost} créditos.` : "Curam-te até metade, sem custo." };
+  if (bot.min >= BOT_CAP) return { act: "go", arg: "bot", label: "Ir ao bot", title: "O BOT-12 está cheio", why: `Tens ${bot.cr} créditos para recolher e ele está parado.` };
+  if (!g.terminal.done) return { act: "go", arg: "terminal", label: "Abrir o Terminal", title: "Há um código por decifrar", why: `Vale ${terminalReward(g).cr} créditos e 1 chip, sem risco.` };
+  const c = printCost(g);
+  if (g.sucata >= c.sucata && g.cr >= c.cr) return { act: "go", arg: "impressora", label: "Ir à Impressora", title: "Já podes fabricar uma peça", why: `Tens a sucata e os ${c.cr} créditos necessários.` };
+  return { act: "enter", arg: best, label: `Entrar: ${ZONES[best].name}`, title: "Estás em condições de avançar", why: `${ZONES[best].name} é a zona certa para o teu equipamento.` };
 }

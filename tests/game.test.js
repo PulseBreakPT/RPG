@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { ZONES } from "../src/data.js";
 import { generate, distances, route, step } from "../src/dungeon.js";
 import { startCombat, makeFoe, act, endTurn, advise, forecast, damageOf } from "../src/combat.js";
+import { edge, splat } from "../src/sangue.js";
 import { newPuzzle, guess, candidates, check } from "../src/puzzle.js";
 import * as G from "../src/game.js";
 
@@ -101,4 +102,39 @@ test("em incursão não há serviços e em combate não se troca de equipamento"
   G.heal(g); G.print(g, "arma"); G.calibrate(g, "arma"); G.buyStim(g); G.buy(g, g.shop[0].id); G.tryCode(g, "1234");
   g.fight = {}; G.equip(g, g.bag[0].id); G.spend(g, "vigor"); g.fight = null;
   assert.equal(JSON.stringify(g), before);
+});
+
+test("a próxima jogada nunca é impossível", () => {
+  for (let seed = 1; seed < 40; seed++) {
+    const g = G.newGame(seed); g.lvl = 1 + seed % 6; g.hp = 1 + seed * 3 % G.totals(g).hp; g.cr = seed * 13 % 90; g.points = seed % 5 ? 0 : 1; g.sucata = seed % 7;
+    if (seed % 3) g.terminal.done = "loss";
+    if (seed % 4 === 0) g.bag.push(G.makeItem(g, "arma", 4, 2));
+    const n = G.nextMove(g);
+    if (n.act === "enter") { G.enter(g, n.arg); assert.ok(g.run); }
+    if (n.act === "claim") assert.ok(G.questState(g).ready);
+    if (n.act === "equip-best") { G.equipBest(g); assert.equal(G.upgrades(g).length, 0); }
+    if (n.arg === "clinica") assert.ok(G.healOffer(g));
+  }
+});
+test("a prontidão distingue zonas fáceis de impossíveis", () => {
+  const g = G.newGame(8);
+  assert.equal(G.readiness(g, "torre").level, "above");
+  g.lvl = 12; g.attrs = { pontaria: 20, blindagem: 10, vigor: 10, qi: 0 }; g.hp = G.totals(g).hp;
+  assert.equal(G.readiness(g, "armazem").level, "fit");
+});
+test("o sangue fica onde foste ferido e só com pouca vida deixas rasto", () => {
+  const g = G.newGame(9); G.enter(g, "armazem"); g.run.foes = []; g.hp = G.totals(g).hp;
+  const dir = ["up", "right", "down", "left"].find(d => { const h = structuredClone(g); return G.move(h, d) === "move"; });
+  G.move(g, dir); assert.deepEqual(g.run.blood || {}, {});
+  g.run.grid = g.run.grid.map(r => r.map(c => c === "<" ? "." : c));
+  g.hp = 5; G.move(g, { up: "down", down: "up", left: "right", right: "left" }[dir]);
+  assert.deepEqual(g.run.blood, { [g.run.x + "," + g.run.y]: 1 });
+});
+test("as gotas nunca passam do limite livre", () => {
+  for (let s = 0; s < 50; s++) {
+    const b = edge(600, s, 1, x => x > 300 ? 12 : 80);
+    for (const d of b.drips) assert.ok(d.y <= (d.x + d.r > 300 ? 12 : 80) + .01, `semente ${s}`);
+    assert.equal(edge(600, s, 1, () => 40).svg, edge(600, s, 1, () => 40).svg);
+    assert.ok(!splat(80, s).includes("NaN") && !b.svg.includes("NaN"));
+  }
 });

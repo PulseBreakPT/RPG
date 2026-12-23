@@ -1,6 +1,6 @@
 # Cais Zero
 
-RPG de texto num porto cyberpunk, para um jogador. A estrutura inspira-se no CyberCode Online; o aspeto é o do Cais/WoobzY: moldura de grafite, folha clara, vermelho para agir e amarelo para sinalizar.
+RPG de texto num porto cyberpunk, para um jogador. A estrutura inspira-se no CyberCode Online; o aspeto é o do Cais/WoobzY: moldura de grafite, folha clara, vermelho para agir e amarelo para sinalizar. Não usa imagens: vive de letra, números e sangue desenhado em código.
 
 ## Jogar
 
@@ -20,6 +20,10 @@ Não há compilação nem dependências. Também funciona no GitHub Pages, a par
 
 O jogo fica guardado no navegador.
 
+## O sangue
+
+Assenta nas arestas dos painéis e escorre, mas nunca passa por cima de texto ou botões: cada gota mede o espaço livre antes de cair. Quanto menos vida tens, mais há na página; a Clínica limpa-o. Nas zonas fica marcado onde foste ferido. Desliga-se em Perfil, Opções.
+
 ## Código
 
 | Ficheiro | O que faz |
@@ -29,7 +33,8 @@ O jogo fica guardado no navegador.
 | `src/dungeon.js` | Geração de zonas, visão, perseguição e rotas |
 | `src/puzzle.js` | Terminal |
 | `src/game.js` | Estado, equipamento, economia e missões |
-| `src/main.js`, `src/art.js` | Interface e ilustração dos adversários |
+| `src/sangue.js` | Desenho e colocação do sangue |
+| `src/main.js` | Interface |
 | `styles/tokens.css` | Cores, letra e medidas copiadas do Cais |
 
-As ilustrações de `assets/cenas` vêm do WoobzY. Licenças das letras em `assets/`.
+Licenças das letras em `assets/`.
