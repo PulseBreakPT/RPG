@@ -1,4 +1,4 @@
-/* Fundamentos do Cais/WoobzY, copiados de frontend/src/styles/tokens.css. */
+/* Fundamentos do Cais/WoobzY, copiados de frontend/src/styles/tokens.css. O jogo tem uma só paleta, de noite, nos dois temas. */
 @font-face{font-family:"DM Sans";src:url(../assets/DMSans-var.woff2) format("woff2");font-weight:100 1000;font-display:swap}
 @font-face{font-family:Manrope;src:url(../assets/Manrope-var.woff2) format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:"Barlow Condensed";src:url(../assets/BarlowCondensed-600.woff2) format("woff2");font-weight:600;font-display:swap}
@@ -36,18 +36,6 @@
   --deep:0 4px 12px #1f1b1c14,0 40px 90px -20px #1f1b1c59;
   --speed:150ms; --ease:cubic-bezier(.2,.8,.2,1);
   --tap:44px; --bar:0px; --top:64px;
-}
-:root[data-theme=dark] {
-  color-scheme:dark;
-  --deck:#1b1819; --deck-2:#2a2526; --deck-3:#433b3d;
-  --carbon:#2a2526; --carbon-2:#363031; --carbon-3:#4d4547;
-  --wash:#131112; --paper:#1d1a1b; --inset:#242021; --hover:#2d2829;
-  --edge:#383233; --rule:#2c2728; --field:#8d8587;
-  --ink:#f7f4f4; --second:#dcd6d7; --muted:#b5adaf; --faint:#a39b9d;
-  --red-ink:#ff9daa; --warm:#40212a; --focus:#ffda08;
-  --success:#86dfb4; --positive-bg:#17352a; --warning:#ffd579; --warning-bg:#3d2f19;
-  --info:#a5c9f7; --info-bg:#1c2d44;
-  --shell:1px solid var(--edge); --lift:none; --rest:none; --float:0 12px 32px #0009; --deep:0 32px 80px #000c;
 }
 html[data-text-size=large]{font-size:18px}
 

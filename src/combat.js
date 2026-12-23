@@ -50,10 +50,17 @@ export function whyNot(c, id) {
   return "";
 }
 
+// O que cada intenção vale, para mostrar antes de acontecer.
+const heavy = e => Math.round(e.atk * 2.2), plating = e => 2 + e.lvl, mend = e => Math.min(e.max - e.hp, Math.round(e.max * .25));
+export function omen(c) {
+  const { e } = c, raw = forecast(c).raw;
+  return raw ? { n: "−" + raw } : e.intent === "charge" ? { n: "−" + heavy(e), later: true } : e.intent === "shield" ? { n: "+" + plating(e) } : e.intent === "repair" ? { n: "+" + mend(e) } : { n: "0" };
+}
+
 // Quanto custa terminar o turno agora.
 export function forecast(c) {
   const { e, p } = c;
-  const raw = { attack: e.atk, heavy: Math.round(e.atk * 2.2), drain: Math.round(e.atk * .5) }[e.intent] || 0;
+  const raw = { attack: e.atk, heavy: heavy(e), drain: Math.round(e.atk * .5) }[e.intent] || 0;
   return { raw, blocked: Math.min(raw, p.block), loss: Math.max(0, raw - p.block) };
 }
 
@@ -82,14 +89,13 @@ export function endTurn(state) {
   e.shield = 0;
   if (f.raw) {
     p.hp = Math.max(0, p.hp - f.loss);
-    p.lost = (p.lost || 0) + f.loss;
     const verb = { attack: "ataca", heavy: "descarrega o golpe", drain: "drena-te a energia" }[did];
     log.push({ who: "e", text: `${e.name} ${verb}: perdes ${f.loss} de vida${f.blocked ? ` (${f.blocked} absorvidos)` : ""}.` });
   }
   if (did === "heavy") e.charged = false;
   if (did === "charge") { e.charged = true; log.push({ who: "e", text: `${e.name} acumulou carga. O próximo golpe é pesado.` }); }
-  if (did === "shield") { e.shield = 2 + e.lvl; log.push({ who: "e", text: `${e.name} reforça a blindagem: +${e.shield} no próximo turno.` }); }
-  if (did === "repair") { const n = Math.min(e.max - e.hp, Math.round(e.max * .25)); e.hp += n; e.repairs--; log.push({ who: "e", text: `${e.name} repara-se: +${n} de vida.` }); }
+  if (did === "shield") { e.shield = plating(e); log.push({ who: "e", text: `${e.name} reforça a blindagem: +${e.shield} no próximo turno.` }); }
+  if (did === "repair") { const n = mend(e); e.hp += n; e.repairs--; log.push({ who: "e", text: `${e.name} repara-se: +${n} de vida.` }); }
   if (did === "stunned") log.push({ who: "e", text: `${e.name} está a reiniciar e não faz nada.` });
   if (!p.hp) { c.over = "loss"; log.push({ who: "s", text: "Perdes os sentidos." }); return { c, log }; }
   c.turn++;

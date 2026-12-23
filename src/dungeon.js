@@ -74,7 +74,7 @@ export function step(state, dir) {
   const dist = distances(d, d.x, d.y);
   for (const f of d.foes) {
     const now = dist.get(f.x + "," + f.y) ?? 99;
-    f.alert = !f.guard && now <= 5;
+    f.alert = !f.guard && now <= NOTICE;
     if (!f.alert || d.steps % 2) continue;
     const go = Object.values(DIRS).map(([ax, ay]) => [f.x + ax, f.y + ay]).find(([ax, ay]) => dist.get(ax + "," + ay) < now && !foeAt(d, ax, ay));
     if (!go) continue;
@@ -82,6 +82,14 @@ export function step(state, dir) {
     [f.x, f.y] = go;
   }
   return { d, ev };
+}
+
+// Casas onde quem já vês te deteta: a mesma distância que a perseguição usa.
+const NOTICE = 5;
+export function watched(d) {
+  const out = new Set();
+  for (const f of d.foes) if (!f.guard && visible(d, f.x, f.y)) for (const [k, n] of distances(d, f.x, f.y)) if (n <= NOTICE) out.add(k);
+  return out;
 }
 
 // Caminho mais curto só por casas já vistas e sem adversários pelo meio.

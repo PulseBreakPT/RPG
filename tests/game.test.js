@@ -1,9 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ZONES } from "../src/data.js";
-import { generate, distances, route, step } from "../src/dungeon.js";
-import { startCombat, makeFoe, act, endTurn, advise, forecast, damageOf } from "../src/combat.js";
-import { edge, splat } from "../src/sangue.js";
+import { ZONES, FOES } from "../src/data.js";
+import { generate, distances, route, step, watched, visible } from "../src/dungeon.js";
+import { startCombat, makeFoe, act, endTurn, advise, forecast, damageOf, omen } from "../src/combat.js";
 import { newPuzzle, guess, candidates, check } from "../src/puzzle.js";
 import * as G from "../src/game.js";
 
@@ -122,19 +121,29 @@ test("a prontidão distingue zonas fáceis de impossíveis", () => {
   g.lvl = 12; g.attrs = { pontaria: 20, blindagem: 10, vigor: 10, qi: 0 }; g.hp = G.totals(g).hp;
   assert.equal(G.readiness(g, "armazem").level, "fit");
 });
-test("o sangue fica onde foste ferido e só com pouca vida deixas rasto", () => {
-  const g = G.newGame(9); G.enter(g, "armazem"); g.run.foes = []; g.hp = G.totals(g).hp;
-  const dir = ["up", "right", "down", "left"].find(d => { const h = structuredClone(g); return G.move(h, d) === "move"; });
-  G.move(g, dir); assert.deepEqual(g.run.blood || {}, {});
-  g.run.grid = g.run.grid.map(r => r.map(c => c === "<" ? "." : c));
-  g.hp = 5; G.move(g, { up: "down", down: "up", left: "right", right: "left" }[dir]);
-  assert.deepEqual(g.run.blood, { [g.run.x + "," + g.run.y]: 1 });
+test("o que o adversário anuncia é o que acontece", () => {
+  for (const kind of Object.keys(FOES)) for (let lvl = 1; lvl < 7; lvl++) {
+    let c = startCombat({ hp: 9999, max: 9999, atk: 9, spc: 20, def: 0, stims: 0 }, makeFoe(kind, lvl));
+    c.e.hp = Math.ceil(c.e.max / 3);
+    for (let i = 0; i < 10; i++) {
+      const o = omen(c), n = +o.n.replace("−", "-"), was = c, did = c.e.intent;
+      c = endTurn(c).c;
+      if (o.later) assert.equal(omen(c).n, o.n);
+      else if (did === "shield") assert.equal(c.e.shield, n);
+      else if (did === "repair") assert.equal(c.e.hp - was.e.hp, n);
+      else assert.equal(c.p.hp - was.p.hp, n);
+    }
+  }
 });
-test("as gotas nunca passam do limite livre", () => {
-  for (let s = 0; s < 50; s++) {
-    const b = edge(600, s, 1, x => x > 300 ? 12 : 80);
-    for (const d of b.drips) assert.ok(d.y <= (d.x + d.r > 300 ? 12 : 80) + .01, `semente ${s}`);
-    assert.equal(edge(600, s, 1, () => 40).svg, edge(600, s, 1, () => 40).svg);
-    assert.ok(!splat(80, s).includes("NaN") && !b.svg.includes("NaN"));
+test("só te perseguem a partir das casas assinaladas", () => {
+  for (let s = 1; s < 60; s++) {
+    let d = generate("tuneis", s);
+    for (let i = 0; i < 12; i++) {
+      const r = step(d, ["up", "right", "up", "left"][(s + i) % 4]);
+      if (r.ev === "fight") break;
+      const near = watched({ ...r.d, foes: r.d.foes.map(f => ({ ...f })) });
+      if (r.d.foes.some(f => f.alert && visible(r.d, f.x, f.y))) assert.ok(near.has(r.d.x + "," + r.d.y), `semente ${s}`);
+      d = r.d;
+    }
   }
 });

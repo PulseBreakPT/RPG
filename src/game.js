@@ -175,22 +175,16 @@ export function move(g, dir) {
   if (!g.run || g.fight) return "none";
   const r = step(g.run, dir);
   g.run = r.d;
-  if (g.hp < totals(g).hp * .35 && ["move", "crate", "locked"].includes(r.ev)) bleed(g, 1);
   if (r.ev === "crate" || r.first === "crate") openCrate(g);
   if (r.ev === "locked") say(g, "s", "A saída está trancada. Falta o cartão do guardião.");
   if (r.ev === "exit") finish(g, true);
-  if (r.ev === "leave") say(g, "s", "Estás na entrada. Podes sair e guardar o que encontraste.");
+  if (r.ev === "leave" && Object.values(g.run.loot).some(v => v.length ?? v)) say(g, "s", "Estás na entrada. Podes sair e guardar o que encontraste.");
   if (r.ev === "fight") {
     const f = makeFoe(r.foe.kind, r.foe.lvl), t = totals(g);
     g.fight = { foe: r.foe.id, c: startCombat({ hp: g.hp, max: t.hp, atk: t.atk, spc: t.spc, def: t.def, stims: g.stims }, f) };
     say(g, "e", r.ambush ? `${f.name} apanha-te.` : `Enfrentas ${f.name}, nível ${f.lvl}.`);
   }
   return r.ev;
-}
-// O teu sangue fica no chão: onde te feriram e, com pouca vida, por onde passas.
-function bleed(g, n) {
-  const k = g.run.x + "," + g.run.y, b = g.run.blood || {};
-  g.run = { ...g.run, blood: { ...b, [k]: Math.min(4, (b[k] || 0) + n) } };
 }
 function openCrate(g) {
   const r = rng(roll(g)), z = ZONES[g.run.zone], l = g.run.loot, got = [];
@@ -209,7 +203,6 @@ export function settle(g) {
   g.stims = c.p.stims; g.fight = null;
   if (c.over === "loss") { finish(g, false); return { win: false }; }
   g.hp = c.p.hp;
-  if (c.p.lost) bleed(g, Math.min(4, 1 + Math.floor(c.p.lost / totals(g).hp * 8)));
   const f = g.run.foes.find(x => x.id === foe), r = rng(roll(g)), l = g.run.loot, out = { win: true, items: [] };
   g.run = { ...g.run, foes: g.run.foes.filter(x => x.id !== foe) };
   out.cr = 5 + 4 * f.lvl; l.cr += out.cr;
@@ -262,7 +255,6 @@ export function readiness(g, zone) {
   }
   return memo.get(k);
 }
-export const wounded = g => 1 - (g.fight ? g.fight.c.p.hp : g.hp) / totals(g).hp;
 
 // A jogada mais útil neste momento, com o motivo. A ordem é a prioridade.
 export function nextMove(g, now = Date.now()) {
